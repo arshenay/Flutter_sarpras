@@ -1,0 +1,33 @@
+name: school_loan_app
+description: Aplikasi Peminjaman Barang & Ruangan Sekolah
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+
+  dio: ^5.4.0                  # HTTP client + interceptor token
+  shared_preferences: ^2.2.2   # simpan token login
+
+  qr_flutter: ^4.1.0           # generate QR Code
+  mobile_scanner: ^5.1.1       # scan QR Code via kamera
+  barcode_widget: ^2.0.4       # tampilan barcode linear (alternatif QR di halaman User)
+
+  path_provider: ^2.1.2        # simpan file PDF hasil download
+  open_filex: ^4.4.0           # buka file PDF setelah diunduh
+  printing: ^5.12.0            # (opsional) preview & print PDF langsung
+  universal_html: ^2.3.0
+  image_picker: ^1.2.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
