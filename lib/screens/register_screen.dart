@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../../services/api_services.dart';
 import '../../theme/app_theme.dart';
-import '../screens/login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -30,13 +29,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
     try {
-      // Mendaftarkan user baru dengan role otomatis 'user'
-      await ApiService().createUser(
-        name: _nameCtrl.text.trim(),
-        email: _emailCtrl.text.trim(),
-        phone: _phoneCtrl.text.trim().isEmpty ? '' : _phoneCtrl.text.trim(),
-        password: _passCtrl.text,
-        role: 'user', 
+      // Panggil ApiService().register (Endpoint Publik /register)
+      await ApiService().register(
+        _nameCtrl.text.trim(),
+        _emailCtrl.text.trim(),
+        _phoneCtrl.text.trim(),
+        _passCtrl.text,
       );
 
       if (mounted) {
@@ -47,12 +45,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     } on DioException catch (e) {
       if (mounted) {
-        final msg = e.response?.data['message']?.toString() ?? 'Gagal mendaftar. Cek kembali data Anda.';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+        final msg = e.response?.data['message']?.toString() ??
+            'Gagal mendaftar. Cek kembali data Anda.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _phoneCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -117,9 +126,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
                       )
-                    : const Text('Daftar Sekarang', style: TextStyle(color: Colors.white, fontSize: 16)),
+                    : const Text('Daftar Sekarang',
+                        style: TextStyle(color: Colors.white, fontSize: 16)),
               ),
             ],
           ),

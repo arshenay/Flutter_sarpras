@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 
-const String baseUrl = 'http://192.168.1.7:8000/api';
+const String baseUrl = 'http://192.168.1.25:8000/api';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -48,9 +48,10 @@ class ApiService {
     return dio.post('/login', data: {
       'email': email, 
       'password': password
-      });
+    });
   }
 
+  // PUBLIC REGISTER (Akses Bebas Tanpa Login)
   Future<Response> register(
       String name, String email, String phone, String password) {
     return dio.post('/register', data: {
@@ -64,9 +65,9 @@ class ApiService {
   Future<Response> logout() => dio.post('/logout');
   Future<Response> profile() => dio.get('/profile');
 
-// ---------------- ITEMS ADMIN (WITH IMAGE UPLOAD & WEB SUPPORT) ----------------
+  // ---------------- ITEMS ADMIN (WITH IMAGE UPLOAD & WEB SUPPORT) ----------------
 
-  // 1. TAMBAH: Fungsi Get Items
+  // 1. Fungsi Get Items
   Future<Response> getItems({String? search, String? type, String? category}) {
     return dio.get('/items', queryParameters: {
       if (search != null && search.isNotEmpty) 'search': search,
@@ -75,7 +76,7 @@ class ApiService {
     });
   }
 
-  // 2. UBAH: Fungsi Create Item (Support Web pakai XFile & fromBytes)
+  // 2. Fungsi Create Item
   Future<Response> createItem({
     required String name,
     String? code,
@@ -84,7 +85,7 @@ class ApiService {
     required int stock,
     required String condition,
     String? description,
-    XFile? imageFile, // Ubah dari String? imagePath menjadi XFile?
+    XFile? imageFile,
   }) async {
     final Map<String, dynamic> data = {
       'name': name,
@@ -92,7 +93,7 @@ class ApiService {
       'type': type,
       if (category != null) 'category': category,
       'stock': stock,
-      'condition_status': condition, // Disesuaikan dengan penamaan key DB
+      'condition_status': condition,
       if (description != null) 'description': description,
     };
 
@@ -105,7 +106,7 @@ class ApiService {
     return dio.post('/items', data: formData);
   }
 
-  // 3. UBAH: Fungsi Update Item (Support Web pakai XFile & fromBytes)
+  // 3. Fungsi Update Item
   Future<Response> updateItem({
     required int id,
     required String name,
@@ -114,9 +115,9 @@ class ApiService {
     String? category,
     required int stock,
     required String condition,
-    bool isActive = true, // Tambahan parameter isActive
+    bool isActive = true,
     String? description,
-    XFile? imageFile, // Ubah dari String? imagePath menjadi XFile?
+    XFile? imageFile,
   }) async {
     final Map<String, dynamic> data = {
       '_method': 'PUT',
@@ -125,7 +126,7 @@ class ApiService {
       'type': type,
       if (category != null) 'category': category,
       'stock': stock,
-      'condition_status': condition, // Disesuaikan dengan penamaan key DB
+      'condition_status': condition,
       'is_active': isActive ? 1 : 0,
       if (description != null) 'description': description,
     };
@@ -139,7 +140,7 @@ class ApiService {
     return dio.post('/items/$id', data: formData);
   }
 
-  // 4. TAMBAH: Fungsi Delete Item
+  // 4. Fungsi Delete Item
   Future<Response> deleteItem(int id) {
     return dio.delete('/items/$id');
   }
@@ -198,7 +199,7 @@ class ApiService {
     );
   }
 
-  // ---------------- USERS (admin) ----------------
+  // ---------------- USERS (KHUSUS ADMIN) ----------------
   Future<Response> getUsers({String? role, String? status, String? search}) {
     return dio.get('/users', queryParameters: {
       if (role != null) 'role': role,
@@ -207,6 +208,7 @@ class ApiService {
     });
   }
 
+  // Tambah User oleh Admin (Butuh Token Admin)
   Future<Response> createUser({
     required String name,
     required String email,
