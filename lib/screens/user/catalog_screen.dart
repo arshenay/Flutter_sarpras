@@ -4,7 +4,7 @@ import '../../../services/api_services.dart';
 import '../../../theme/app_theme.dart';
 import 'borrow_form_screen.dart';
 
-const String kBaseUrl = 'http://192.168.1.25:8000/api'; 
+const String kBaseUrl = 'http://127.0.0.1:8000/api'; 
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -18,7 +18,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final _searchCtrl = TextEditingController();
   List<ItemModel> _items = [];
   bool _loading = true;
-  String _type = 'barang'; // 'barang' | 'ruangan'
+  String _type = 'barang'; 
   String? _category;
 
   final Map<String, List<String>> _categories = {
@@ -38,15 +38,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
       final res = await _api.getItems(
         type: _type,
         category: _category,
-        search:
-            _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
+        search: _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
       );
-      final list =
-          (res.data['data'] as List).map((e) => ItemModel.fromJson(e)).toList();
+      final list = (res.data['data'] as List).map((e) => ItemModel.fromJson(e)).toList();
       setState(() => _items = list);
     } catch (e) {
       debugPrint('ERROR API: $e');
-      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Gagal memuat data item')),
@@ -66,8 +63,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
         backgroundColor: AppColors.primary,
         title: Text(
           _type == 'barang' ? 'Daftar Barang' : 'Daftar Ruangan',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Column(
         children: [
@@ -90,8 +88,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       decoration: const InputDecoration(
                         hintText: 'Cari nama atau kode...',
                         hintStyle: TextStyle(fontSize: 13, color: Colors.grey),
-                        prefixIcon:
-                            Icon(Icons.search, size: 20, color: Colors.grey),
+                        prefixIcon: Icon(Icons.search, size: 20, color: Colors.grey),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -120,9 +117,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     child: Row(
                       children: [
                         Icon(
-                          _type == 'barang'
-                              ? Icons.meeting_room
-                              : Icons.inventory_2,
+                          _type == 'barang' ? Icons.meeting_room : Icons.inventory_2,
                           color: Colors.white,
                           size: 20,
                         ),
@@ -130,9 +125,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         Text(
                           _type == 'barang' ? 'Ruangan' : 'Barang',
                           style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600),
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
@@ -144,11 +140,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
           // Filter Kategori Chips
           Container(
-            height: 50,
+            height: 54,
+            width: double.infinity,
             color: Colors.white,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               children: [
                 _CategoryChip(
                   label: 'Semua',
@@ -181,13 +178,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.inbox_outlined,
-                                size: 64, color: Colors.grey.shade400),
+                            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
                             const SizedBox(height: 12),
                             Text(
                               'Tidak ada ${_type == 'barang' ? 'barang' : 'ruangan'} ditemukan',
-                              style: TextStyle(
-                                  color: Colors.grey.shade600, fontSize: 14),
+                              style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
                             ),
                           ],
                         ),
@@ -195,21 +190,27 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     : LayoutBuilder(
                         builder: (context, constraints) {
                           final double screenWidth = constraints.maxWidth;
-                          final bool isWebDesktop = screenWidth > 600;
+                          
+                          // PERBAIKAN GRID
+                          int crossCount = 2;
+                          if (screenWidth > 1200) {
+                            crossCount = 5;
+                          } else if (screenWidth > 900) {
+                            crossCount = 4;
+                          } else if (screenWidth > 600) {
+                            crossCount = 3;
+                          }
 
-                          // Jika di Web/Desktop ratio dibuat lebih lebar (1.35)
-                          // Jika di HP ratio dibuat memanjang (0.75)
-                          final double aspectRatio = isWebDesktop ? 1.35 : 0.75;
-                          final int crossCount = screenWidth > 900 ? 3 : 2;
+                          // Rasio proporsi (lebar / tinggi). ~0.72 adalah rasio portrait standar untuk kartu.
+                          const double aspectRatio = 0.72; 
 
                           return GridView.builder(
                             padding: const EdgeInsets.all(16),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: crossCount,
                               mainAxisSpacing: 16,
                               crossAxisSpacing: 16,
-                              childAspectRatio: aspectRatio,
+                              childAspectRatio: aspectRatio, 
                             ),
                             itemCount: _items.length,
                             itemBuilder: (context, i) => _ItemCard(
@@ -217,8 +218,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               onTap: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      BorrowFormScreen(item: _items[i]),
+                                  builder: (_) => BorrowFormScreen(item: _items[i]),
                                 ),
                               ),
                             ),
@@ -237,8 +237,7 @@ class _CategoryChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _CategoryChip(
-      {required this.label, required this.selected, required this.onTap});
+  const _CategoryChip({required this.label, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -249,17 +248,20 @@ class _CategoryChip extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
             color: selected ? AppColors.primary : const Color(0xFF64748B),
           ),
         ),
         selected: selected,
         onSelected: (_) => onTap(),
-        selectedColor: AppColors.accentYellow,
+        selectedColor: AppColors.primary.withOpacity(0.15),
         backgroundColor: const Color(0xFFF1F5F9),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        side: BorderSide.none,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: selected ? const BorderSide(color: AppColors.primary) : BorderSide.none,
+        ),
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
       ),
     );
   }
@@ -271,21 +273,17 @@ class _ItemCard extends StatelessWidget {
 
   const _ItemCard({required this.item, required this.onTap});
 
-String? _getFormattedImageUrl(String? url) {
+  String? _getFormattedImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     
-    // Ganti kata 'public/' menjadi kosong jika ada
     String cleanUrl = url.replaceAll('public/', '');
-    
     const String domain = 'http://127.0.0.1:8000';
     final String path = cleanUrl.startsWith('/') ? cleanUrl : '/$cleanUrl';
     
-    // Pastikan selalu ada kata /storage/ di depannya
     if (!path.startsWith('/storage/')) {
       return '$domain/storage$path';
     }
-    
     return '$domain$path';
   }
 
@@ -294,8 +292,6 @@ String? _getFormattedImageUrl(String? url) {
     final bool isAvailable = item.isAvailable;
     final String? imageUrl = _getFormattedImageUrl(item.imageUrl);
 
-    debugPrint('--- [DEBUG IMAGE] Name: ${item.name} | Raw URL: ${item.imageUrl} | Formatted URL: $imageUrl ---');
-
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -303,8 +299,8 @@ String? _getFormattedImageUrl(String? url) {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
         border: Border.all(color: const Color(0xFFF1F5F9)),
@@ -318,133 +314,126 @@ String? _getFormattedImageUrl(String? url) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Gambar / Placeholder
-              Stack(
-                children: [
-                  ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        child: Container(
-          height: 110,
-          width: double.infinity,
-          color: const Color(0xFFF8FAFC),
-          child: imageUrl != null
-              ? Image.network(
-                  imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    // Jika gambar gagal dimuat (misal: 404 / CORS), tampilkan icon
-                    return _buildPlaceholderIcon();
-                  },
-                )
-              : _buildPlaceholderIcon(),
-        ),
-      ),
-                  // Badge Kategori
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        item.category ?? item.type.toUpperCase(),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold),
+              
+              // Menggunakan Expanded agar gambar otomatis memenuhi bagian atas, 
+              // tidak terpotong akibat nilai 'height' statis.
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand, // Memastikan gambar memenuhi Expanded Space
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                      child: Container(
+                        color: const Color(0xFFF8FAFC),
+                        child: imageUrl != null
+                            ? Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return _buildPlaceholderIcon();
+                                },
+                              )
+                            : _buildPlaceholderIcon(),
                       ),
                     ),
-                  ),
-                ],
+
+                    // Badge Kategori
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          item.category ?? item.type.toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
 
-              // Detail Item
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E293B),
-                          height: 1.2,
+              // Detail Item dengan ukuran yang dijaga (Fixed layout)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, 
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1E293B),
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Kode: ${item.code}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                    ),
+                    
+                    const SizedBox(height: 12),
+
+                    // Status Ketersediaan
+                    Row(
+                      children: [
+                        Icon(
+                          isAvailable ? Icons.check_circle : Icons.cancel,
+                          size: 14,
+                          color: isAvailable ? const Color(0xFF10B981) : const Color(0xFFEF4444),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Kode: ${item.code}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 10, color: Color(0xFF94A3B8)),
-                      ),
-
-                      const Spacer(),
-
-                      // Status Ketersediaan
-                      Row(
-                        children: [
-                          Icon(
-                            isAvailable ? Icons.check_circle : Icons.cancel,
-                            size: 12,
-                            color: isAvailable
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFEF4444),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              isAvailable ? 'Tersedia' : 'Dipinjam / Habis',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: isAvailable
-                                    ? const Color(0xFF10B981)
-                                    : const Color(0xFFEF4444),
-                              ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            isAvailable ? 'Tersedia' : 'Dipinjam / Habis',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isAvailable ? const Color(0xFF10B981) : const Color(0xFFEF4444),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
 
-                      // Tombol Pinjam
-                      SizedBox(
-                        width: double.infinity,
-                        height: 32,
-                        child: ElevatedButton(
-                          onPressed: isAvailable ? onTap : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isAvailable
-                                ? AppColors.primary
-                                : Colors.grey.shade300,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8)),
-                          ),
-                          child: Text(
-                            isAvailable ? 'Pinjam' : 'Tidak Tersedia',
-                            style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
+                    // Tombol Pinjam
+                    SizedBox(
+                      width: double.infinity,
+                      height: 36,
+                      child: ElevatedButton(
+                        onPressed: isAvailable ? onTap : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isAvailable ? AppColors.primary : Colors.grey.shade300,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: Text(
+                          isAvailable ? 'Pinjam' : 'Tidak Tersedia',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -460,16 +449,14 @@ String? _getFormattedImageUrl(String? url) {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            item.type == 'barang'
-                ? Icons.inventory_2_outlined
-                : Icons.meeting_room_outlined,
-            size: 32,
+            item.type == 'barang' ? Icons.inventory_2_outlined : Icons.meeting_room_outlined,
+            size: 40,
             color: const Color(0xFFCBD5E1),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           const Text(
             'Tanpa Gambar',
-            style: TextStyle(fontSize: 9, color: Color(0xFF94A3B8)),
+            style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
           ),
         ],
       ),

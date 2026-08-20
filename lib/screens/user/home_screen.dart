@@ -3,14 +3,14 @@ import '../../../models/loan_model.dart';
 import '../../../models/user_model.dart';
 import '../../../services/api_services.dart';
 import '../../../theme/app_theme.dart';
-import '../login_screen.dart'; // Import halaman login untuk logout
+import '../login_screen.dart';
 import 'active_loan_screen.dart';
 import 'catalog_screen.dart';
 import 'notification_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  final UserModel user;
-  const HomeScreen({super.key, required this.user});
+  final UserModel? user;
+  const HomeScreen({super.key, this.user});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -36,26 +36,28 @@ class _HomeScreenState extends State<HomeScreen> {
         _activeLoan = data != null ? LoanModel.fromJson(data) : null;
       });
     } catch (_) {
-      // biarkan null jika gagal, user tetap bisa lihat beranda
     } finally {
       setState(() => _loading = false);
     }
   }
 
-  // Fungsi Logout ditambahkan di sini
   Future<void> _handleLogout(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Konfirmasi Logout'),
         content: const Text('Apakah kamu yakin ingin keluar?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Keluar', style: TextStyle(color: Colors.white)),
           ),
@@ -83,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: RefreshIndicator(
         onRefresh: _loadActiveLoan,
         child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverAppBar(
               backgroundColor: AppColors.primary,
@@ -96,13 +99,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(widget.user.name,
-                        style: const TextStyle(fontSize: 16)),
+                    child: Text(
+                      widget.user?.name ?? 'User',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
                   ),
                   if (hasActiveLoan)
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       margin: const EdgeInsets.only(right: 8),
                       decoration: BoxDecoration(
                         color: AppColors.accentYellow,
@@ -119,15 +123,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                 ],
               ),
-              // Memindahkan Icon Notifikasi dan Logout ke properti actions bawaan AppBar
               actions: [
                 IconButton(
-                  icon: const Icon(Icons.notifications_outlined,
-                      color: Colors.white),
+                  icon: const Icon(Icons.notifications_outlined, color: Colors.white),
                   onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const NotificationScreen()),
+                    MaterialPageRoute(builder: (_) => const NotificationScreen()),
                   ),
                 ),
                 IconButton(
@@ -139,69 +140,113 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'WELCOME',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                      ),
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                    child: Text(
+                      'Welcome Back,',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                     ),
                   ),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      height: 140,
-                      width: double.infinity,
-                      color: AppColors.cardGrey,
-                      child: const Center(
-                        child: Icon(Icons.school,
-                            size: 48, color: AppColors.textMuted),
+
+
+                  // BANNER DI PERBAIKI AGAR LEBIH RAPIH DAN MODERN
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    height: 140,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  if (hasActiveLoan)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: _buildActiveLoanBanner(),
-                    ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _MenuTile(
-                          icon: Icons.inventory_2_outlined,
-                          label: 'Pinjam barang',
-                          enabled: !hasActiveLoan,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const CatalogScreen()),
-                          ).then((_) => _loadActiveLoan()),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                      Expanded(
-                        child: _MenuTile(
-                          icon: Icons.history,
-                          label: 'Riwayat',
-                          enabled: true,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const NotificationScreen()),
+                      ],
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          right: -20,
+                          bottom: -20,
+                          child: Icon(Icons.school, size: 120, color: Colors.white.withOpacity(0.15)),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.all(20.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Sistem Peminjaman',
+                                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Pinjam barang atau ruangan\ndengan lebih mudah dan cepat.',
+                                style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 24),
+                  
+                  if (hasActiveLoan)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
+                      child: _buildActiveLoanBanner(),
+                    ),
+                    
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Text(
+                      'Menu Utama',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _MenuTile(
+                            icon: Icons.inventory_2_outlined,
+                            label: 'Pinjam Barang/Ruang',
+                            enabled: !hasActiveLoan,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const CatalogScreen()),
+                            ).then((_) => _loadActiveLoan()),
+                          ),
+                        ),
+                        Expanded(
+                          child: _MenuTile(
+                            icon: Icons.history,
+                            label: 'Riwayat Peminjaman',
+                            enabled: true,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
@@ -218,30 +263,55 @@ class _HomeScreenState extends State<HomeScreen> {
         context,
         MaterialPageRoute(builder: (_) => ActiveLoanScreen(loan: loan)),
       ).then((_) => _loadActiveLoan()),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.06),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            )
+          ],
         ),
         child: Row(
           children: [
-            const Icon(Icons.qr_code_2, color: AppColors.primary, size: 32),
-            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.qr_code_2, color: AppColors.primary, size: 28),
+            ),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(loan.item?.name ?? '-',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Text(loan.statusLabel,
-                      style: const TextStyle(
-                          color: AppColors.textMuted, fontSize: 12)),
+                  const Text('Peminjaman Aktif', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                  const SizedBox(height: 2),
+                  Text(
+                    loan.item?.name ?? '-',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    loan.statusLabel,
+                    style: TextStyle(
+                      color: AppColors.primary.withOpacity(0.8),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right),
+            const Icon(Icons.chevron_right, color: Colors.black54),
           ],
         ),
       ),
@@ -268,21 +338,40 @@ class _MenuTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Opacity(
-          opacity: enabled ? 1 : 0.4,
+          opacity: enabled ? 1 : 0.5,
           child: Container(
-            height: 100,
+            height: 110,
             decoration: BoxDecoration(
-              color: AppColors.cardGrey,
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.02),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                )
+              ],
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 32, color: AppColors.textDark),
-                const SizedBox(height: 8),
-                Text(label, style: const TextStyle(fontSize: 12)),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.05),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 28, color: AppColors.primary),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black87),
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           ),

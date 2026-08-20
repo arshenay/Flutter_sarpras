@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 
-const String baseUrl = 'http://192.168.1.25:8000/api';
+const String baseUrl = 'http://127.0.0.1:8000/api';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -25,15 +25,32 @@ class ApiService {
         return handler.next(options);
       },
       onError: (DioException e, handler) {
-        // Bisa tambahkan logic auto-logout jika 401 di sini
         return handler.next(e);
       },
     ));
   }
 
+  // --- MENGELOLA SHARED PREFERENCES ---
+  static Future<void> saveAuthData(String token, String role) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('token', token);
+    await prefs.setString('user_role', role);
+  }
+
   static Future<void> saveToken(String token) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('token', token);
+  }
+
+  static Future<String?> getRole() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role');
+  }
+
+  static Future<void> clearAuthData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.remove('user_role');
   }
 
   static Future<void> clearToken() async {
@@ -42,16 +59,13 @@ class ApiService {
   }
 
   // ---------------- AUTH ----------------
-  Future<Response> login(
-    String email, 
-    String password) {
+  Future<Response> login(String email, String password) {
     return dio.post('/login', data: {
       'email': email, 
       'password': password
     });
   }
 
-  // PUBLIC REGISTER (Akses Bebas Tanpa Login)
   Future<Response> register(
       String name, String email, String phone, String password) {
     return dio.post('/register', data: {
@@ -62,12 +76,15 @@ class ApiService {
     });
   }
 
-  Future<Response> logout() => dio.post('/logout');
+  Future<Response> logout() async {
+    final response = await dio.post('/logout');
+    await clearAuthData(); // Hapus token & role saat logout
+    return response;
+  }
+
   Future<Response> profile() => dio.get('/profile');
 
-  // ---------------- ITEMS ADMIN (WITH IMAGE UPLOAD & WEB SUPPORT) ----------------
-
-  // 1. Fungsi Get Items
+  // ---------------- ITEMS ADMIN ----------------
   Future<Response> getItems({String? search, String? type, String? category}) {
     return dio.get('/items', queryParameters: {
       if (search != null && search.isNotEmpty) 'search': search,
@@ -76,7 +93,6 @@ class ApiService {
     });
   }
 
-  // 2. Fungsi Create Item
   Future<Response> createItem({
     required String name,
     String? code,
@@ -106,7 +122,6 @@ class ApiService {
     return dio.post('/items', data: formData);
   }
 
-  // 3. Fungsi Update Item
   Future<Response> updateItem({
     required int id,
     required String name,
@@ -140,7 +155,6 @@ class ApiService {
     return dio.post('/items/$id', data: formData);
   }
 
-  // 4. Fungsi Delete Item
   Future<Response> deleteItem(int id) {
     return dio.delete('/items/$id');
   }
@@ -208,7 +222,6 @@ class ApiService {
     });
   }
 
-  // Tambah User oleh Admin (Butuh Token Admin)
   Future<Response> createUser({
     required String name,
     required String email,

@@ -33,25 +33,18 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final res = await _api.login(_emailCtrl.text.trim(), _passCtrl.text);
 
-      // --- INI KODE UNTUK MENGINTIP BALASAN LARAVEL ---
-      print("====== CEK RESPONSE LARAVEL ======");
-      print("STATUS CODE: ${res.statusCode}");
-      print("TIPE DATA: ${res.data.runtimeType}");
-      print("ISI DATA: ${res.data}");
-      print("==================================");
-      // ------------------------------------------------
-
-      // Pengecekan aman supaya tidak muncul error 'String is not subtype of int'
       if (res.data is String) {
-        print("WADUH, Laravel ngirim format Teks/HTML, bukan JSON!");
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Terjadi kesalahan di server Laravel (Bukan JSON)')));
-        return; // Hentikan proses login supaya tidak error merah
+        return;
       }
 
       final token = res.data['token'];
       final user = UserModel.fromJson(res.data['user']);
-      await ApiService.saveToken(token);
+      
+      // SIMPAN TOKEN & ROLE KE SHARED PREFERENCES
+      final roleString = user.isAdmin ? 'admin' : 'user';
+      await ApiService.saveAuthData(token, roleString);
 
       if (!mounted) return;
       if (user.isAdmin) {
@@ -69,7 +62,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(msg.toString())));
     } catch (e) {
-      print("ERROR ASLINYA: $e");
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Error system: $e')));
     } finally {
@@ -140,8 +132,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Text("Belum punya akun? "),
                     GestureDetector(
                       onTap: () {
-                        // Pastikan kamu sudah buat file RegisterScreen 
-                        // dan import di bagian atas file ini
                         Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const RegisterScreen()),
@@ -150,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         'Daftar di sini',
                         style: TextStyle(
-                          color: AppColors.primary, // Sesuaikan dengan warna tema kamu
+                          color: AppColors.primary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

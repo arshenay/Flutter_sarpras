@@ -29,8 +29,10 @@ class _ActivityListScreenState extends State<ActivityListScreen> {
       final res = await _api.getLoans(status: _filter);
       final list = (res.data['data'] as List).map((e) => LoanModel.fromJson(e)).toList();
       setState(() => _loans = list);
-    } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memuat data')));
+    } catch (e) {
+      // Menampilkan error asli di console agar mudah dilacak
+      debugPrint('ERROR FETCH LOANS: $e'); 
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal memuat data: $e')));
     } finally {
       setState(() => _loading = false);
     }
